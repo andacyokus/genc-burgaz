@@ -13,12 +13,14 @@ function katkilar() {
 function hareketler(n = 6) {
   const l = [];
   for (const u of sosyal.uyeler()) l.push({ t: u.t, u: u.uid, y: 'katıldı' });
-  for (const y of sosyal.yorumlar()) if (!y.durum) { const e = etk(y.yer.split('-')[1]); l.push({ t: y.t, u: y.uye, y: `yorum yazdı${e ? `: ${e.ad}` : ''}` }); for (const o of y.onem) l.push({ t: o.t, u: y.uye, y: `, yorumuyla yıldız aldı`, bitisik: 1 }); }
-  for (const f of fikirler()) { if (f.t > 1e12 && f.sahip) l.push({ t: f.t, y: `Yeni fikir: ${f.ad}` }); for (const o of sosyal.onem(`fikir_${f.id}`)) l.push({ t: o.t, y: `Bir fikir yıldız aldı: ${f.ad}` }); }
-  for (const e of etkinlikler()) for (const k of katilan(e)) if (k.t > 1e12 && !String(k.kid).includes('~')) l.push({ t: k.t, y: `Bir kişi yer ayırttı: ${e.ad}` });
+  for (const y of sosyal.yorumlar()) if (!y.durum && gercek(y.uye)) { const e = etk(y.yer.split('-')[1]); l.push({ t: y.t, u: y.uye, y: `yorum yazdı${e ? `: ${e.ad}` : ''}` }); for (const o of y.onem) l.push({ t: o.t, u: y.uye, y: `, yorumuyla yıldız aldı`, bitisik: 1 }); }
+  for (const f of fikirler()) { if (Depo.sunucu && f.ornek) continue; if (f.t > 1e12 && f.sahip) l.push({ t: f.t, y: `Yeni fikir: ${f.ad}` }); for (const o of sosyal.onem(`fikir_${f.id}`)) l.push({ t: o.t, y: `Bir fikir yıldız aldı: ${f.ad}` }); }
+  for (const e of etkinlikler()) for (const k of katilan(e)) if (k.t > 1e12 && gercek(k.kid) && !String(k.kid).includes('~')) l.push({ t: k.t, y: `Bir kişi yer ayırttı: ${e.ad}` });
   return l.filter((x) => x.t > 1e12).sort((a, b) => b.t - a.t).slice(0, n);
 }
-const canliSayilar = () => { const y = sosyal.yorumlar().filter((x) => !x.durum); return [[y.length, 'yorum'], [y.reduce((t, x) => t + x.begeni.length + Object.keys(x.tepki).length, 0), 'beğeni ve emoji'], [Depo.liste('fikir').reduce((t, f) => t + oy(f), 0), 'fikir desteği'], [etkinlikler().reduce((t, e) => t + katilan(e).length, 0), 'ayrılan yer']]; };
+/* Canlı ekran yalnızca gerçek katılımı sayar; gösterim kayıtları (“ornek_”) dışarıda kalır */
+const gercek = (u) => !String(u).startsWith('ornek_');
+const canliSayilar = () => { const y = sosyal.yorumlar().filter((x) => !x.durum); return [[y.filter((x) => gercek(x.uye)).length, 'yorum'], [y.reduce((t, x) => t + x.begeni.filter(gercek).length + Object.keys(x.tepki).filter(gercek).length, 0), 'beğeni ve emoji'], [Depo.liste('fikir').reduce((t, f) => t + oy(f) - (Depo.sunucu && f.ornek ? (f.oy || 0) + canli(f.destek).filter(([k]) => !gercek(k)).length : 0), 0), 'fikir desteği'], [etkinlikler().reduce((t, e) => t + katilan(e).filter((k) => gercek(k.kid)).length, 0), 'ayrılan yer']]; };
 
 SAYFALAR.canli = () => {
   if (!uyelik.var && !GB.panel) return `<div class="canli-sahne"><div class="c-ic"><div class="c-ust"><a class="marka" href="#ana">${LOGO(34)}Genç Burgaz</a></div><div class="davet"><h1>Canlı ekranı üyeler görür</h1><p>Yarım dakikada üye ol, figürün siluete eklensin.</p><button class="dugme canli genis" data-is="ac" data-id="uyeol">Üye ol</button><button class="duz" data-is="ac" data-id="giris">Giriş yap</button></div></div></div>`;

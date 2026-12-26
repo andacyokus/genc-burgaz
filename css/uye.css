@@ -106,3 +106,7 @@ html.kopuk body::before { content: 'Bağlantı yok. Yazdıkların bağlanınca g
 .ilgi-yol { display: grid; gap: 8px; margin-top: 14px; max-width: 340px; } .ilgi-yol > div { display: grid; gap: 5px; } .ilgi-cubuk { display: block; height: 8px; border-radius: 4px; background: var(--koyu-aktif); overflow: hidden; } .ilgi-cubuk i { display: block; height: 100%; border-radius: 4px; background: var(--canli); } .siluet .ilgi-yol .ince { color: var(--koyu-alt); }
 .gorusler .ilgi { margin-top: 8px; }
 img.afis { object-fit: cover; display: block; }
+
+/* Örnek kayıt gösteren sayfa */
+.ornek-serit { padding: 9px 20px; background: var(--koyu); color: var(--koyu-ust); text-align: center; font-weight: 600; font-size: .9rem; line-height: 1.4; }
+.y-ust .ornek { margin-left: 0; vertical-align: 0; }

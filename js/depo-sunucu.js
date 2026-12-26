@@ -44,7 +44,8 @@ function sunucuDepo(kurulum, panelde) {
   const kirlet = () => { T = null; haber(); };
 
   /* ---------- Okuma ---------- */
-  const kimden = (n) => (n === no ? uid : R.noUid?.[n]);
+  const ornekMi = (x) => String(x).startsWith('ornek_');
+  const kimden = (n) => (n === no ? uid : ornekMi(n) ? 'ornek' : R.noUid?.[n]);
   function derle(kamu) {
     const t = Object.fromEntries(KOL.map((k) => [k, {}]));
     for (const k of KOL) for (const [id, d] of Object.entries(R.icerik?.[k] || {})) if (nesne(d)) t[k][id] = kopya(d);
@@ -240,7 +241,7 @@ function sunucuDepo(kurulum, panelde) {
   const sosyal = {
     ben: () => uid,
     uye: (u) => { const x = R.uye?.[u]; return x ? { uid: u, ...x, yonetici: !!R.yonetici?.[u] } : null; },
-    uyeler: () => Object.entries(R.uye || {}).map(([u, x]) => ({ uid: u, ...x, yonetici: !!R.yonetici?.[u] })).sort((a, b) => a.t - b.t),
+    uyeler: () => Object.entries(R.uye || {}).filter(([u]) => !ornekMi(u)).map(([u, x]) => ({ uid: u, ...x, yonetici: !!R.yonetici?.[u] })).sort((a, b) => a.t - b.t),
     ayrinti: (u) => ({ ...R.hesap?.[u], veliOnay: !!R.veliOnay?.[u], engelli: !!R.engelli?.[u] }),
     foto(u) { if (!R.uye?.[u]?.f) return null; if (!dinlenen[`foto:${u}`]) dinle(`foto:${u}`, `foto/${u}`, (v) => { fotolar[u] = v; }); return /^data:image\/jpeg;base64,[\w+/=]+$/.test(fotolar[u] || '') ? fotolar[u] : null; },
     acik: () => Object.keys(R.varlik || {}).filter((u) => R.uye?.[u]),
@@ -284,8 +285,42 @@ function sunucuDepo(kurulum, panelde) {
     sil(kol, id) { const P = { [`icerik/${kol}/${id}`]: null, [`yonetim/${kol}/${id}`]: null, [`iz/${kol}/${id}`]: null, [`adli/${kol}/${id}`]: null }; for (const [u, x] of Object.entries(R.ozel || {})) if (x[kol]?.[id]) P[`ozel/${u}/${kol}/${id}`] = null; return gonder(P); },
     /* Hesabı herkeste aynı çıksın diye yalnızca herkesin gördüğü veriyle hesaplar */
     kamuyla(f) { const eski = T; T = derle(true); try { return f(); } finally { T = eski; } },
-    async tohumla(icerik) { const P = {}; for (const [k, x] of Object.entries(icerik)) for (const [id, d] of Object.entries(x)) { const acik = acikMi(k, d), a = {}, g = {}; for (const [y, v] of Object.entries(d)) (acik && !GIZLI.includes(y) ? a : g)[y] = v; P[`icerik/${k}/${id}`] = temizle(a); P[`yonetim/${k}/${id}`] = temizle(g); } return gonder(P); },
-    async ornekleriSil() { const P = {}; for (const k of KOL) for (const [id, d] of Object.entries(tablo()[k])) if (d.ornek) { P[`icerik/${k}/${id}`] = null; P[`yonetim/${k}/${id}`] = null; P[`iz/${k}/${id}`] = null; P[`adli/${k}/${id}`] = null; for (const u of Object.keys(R.ozel || {})) if (R.ozel[u][k]?.[id]) P[`ozel/${u}/${k}/${id}`] = null; if (k === 'fikir') P[`onem/fikir_${id}`] = null; if (k === 'etkinlik') for (const [y, z] of Object.entries(R.yorum || {})) if (z.yer === `etkinlik-${id}`) { P[`yorum/${y}`] = null; P[`begeni/${y}`] = null; P[`tepki/${y}`] = null; } } return gonder(P); },
+    get ornekVar() { return KOL.some((k) => Object.values(R.icerik?.[k] || {}).some((d) => d?.ornek)); },
+    /* Gösterim içeriği. Örnek kişilerin izleri “ornek_” ile başlayan numaralarda durur: hesapları yoktur,
+       üye sayısına ve canlı ekrana girmezler, ornekleriSil hepsini kaldırır */
+    async tohumla(icerik, ek) {
+      const P = {}, ilkMi = depo.bos, o = (k) => `ornek_${k}`, kid = (v) => (nesne(v) && v.kid ? { ...v, kid: o(v.kid) } : v);
+      for (const [k, x] of Object.entries(icerik)) for (const [id, d] of Object.entries(x)) {
+        if (!ilkMi && !d.ornek) continue; /* sonradan yüklenirse gerçek kayıtlara dokunmaz */
+        const [temel, kisi] = kisiselAyir(k, d), acik = acikMi(k, temel), a = {}, g = {};
+        for (const [y, v] of Object.entries(temel)) (acik && !GIZLI.includes(y) ? a : g)[y] = y === 'kazanan' ? v.map(kid) : y === 'sahip' ? o(v) : v;
+        P[`icerik/${k}/${id}`] = temizle(a); P[`yonetim/${k}/${id}`] = temizle(g);
+        for (const [alan, v] of Object.entries(kisi)) for (const [key, r0] of Object.entries(v)) {
+          const s = KISISEL[k][alan], n = alan === 'rez' ? key : o(key), r = kid(r0);
+          if (s.adli) P[`adli/${k}/${id}/${alan}/${n}`] = r; else { if (s.ozel) P[`ozel/ornek/${k}/${id}/${alan}/${n}`] = temizle(r); if (s.iz) P[`iz/${k}/${id}/${alan}/${n}`] = temizle(s.iz(r, temel)); }
+        }
+      }
+      for (const [u, ad] of Object.entries(ek?.uye || {})) P[`uye/${o(u)}`] = { ad, t: SIMDI };
+      for (const h of ek?.yildiz || []) P[`onem/${h}/${uid}`] = { t: SIMDI };
+      if (!(await gonder(P))) return false;
+      /* Yorumlar sırayla gider ki yazılış sırası korunsun */
+      for (const y of ek?.yorum || []) {
+        const Q = { [`yorum/ornek_${y.id}`]: { uye: o(y.uye), yer: y.yer, metin: y.metin, t: SIMDI } };
+        for (const u of y.begeni) Q[`begeni/ornek_${y.id}/${o(u)}`] = 1;
+        for (const [u, e] of Object.entries(y.tepki || {})) Q[`tepki/ornek_${y.id}/${o(u)}`] = e;
+        if (y.yildiz) Q[`onem/yorum_ornek_${y.id}/${uid}`] = { t: SIMDI };
+        if (!(await gonder(Q))) return false;
+      }
+      return true;
+    },
+    async ornekleriSil() {
+      const P = { 'ozel/ornek': null }, sil = new Set();
+      for (const [y, z] of Object.entries(R.yorum || {})) if (ornekMi(z.uye) || tablo().etkinlik[z.yer?.split('-')[1]]?.ornek) sil.add(y);
+      for (const k of KOL) for (const [id, d] of Object.entries(tablo()[k])) if (d.ornek) { P[`icerik/${k}/${id}`] = null; P[`yonetim/${k}/${id}`] = null; P[`iz/${k}/${id}`] = null; P[`adli/${k}/${id}`] = null; for (const u of Object.keys(R.ozel || {})) if (u !== 'ornek' && R.ozel[u][k]?.[id]) P[`ozel/${u}/${k}/${id}`] = null; if (k === 'fikir') P[`onem/fikir_${id}`] = null; }
+      for (const y of sil) for (const a of [`yorum/${y}`, `begeni/${y}`, `tepki/${y}`, `sikayet/${y}`, `onem/yorum_${y}`]) P[a] = null;
+      for (const u of Object.keys(R.uye || {})) if (ornekMi(u)) P[`uye/${u}`] = null;
+      return gonder(P);
+    },
     yedek: () => ({ icerik: R.icerik, yonetim: R.yonetim, iz: R.iz, adli: R.adli, ozel: R.ozel, hesap: R.hesap, uye: R.uye, yorum: R.yorum, begeni: R.begeni, tepki: R.tepki, onem: R.onem })
   };
   return depo;

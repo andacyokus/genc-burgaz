@@ -10,7 +10,7 @@ function yorumSatir(y) {
   for (const e of Object.values(y.tepki)) say[e] = (say[e] || 0) + 1;
   const bekliyor = y.durum === 'bekliyor', acik = ui.tepki === y.id, ilgi_ = yorumIlgi(y);
   return `<li class="yorum ${y.onem.length ? 'onemli' : ''} ${bekliyor ? 'bekler' : ''}" data-y="${y.id}">${avatar(y.uye, 42)}<div class="y-ic">
-    <div class="y-ust"><b>${esc(uyeAd(y.uye))}</b>${u?.yonetici ? `<span class="unvan">${esc(u.unvan || 'Ekip')}</span>` : ''}<span class="ince">${nezaman(y.t)}${bekliyor ? ', ekip onayında' : ''}</span></div>
+    <div class="y-ust"><b>${esc(uyeAd(y.uye))}</b>${ornekEt({ ornek: String(y.uye).startsWith('ornek_') })}${u?.yonetici ? `<span class="unvan">${esc(u.unvan || 'Ekip')}</span>` : ''}<span class="ince">${nezaman(y.t)}${bekliyor ? ', ekip onayında' : ''}</span></div>
     <p>${esc(y.metin)}</p>${y.onem.length || ilgiNo(ilgi_) ? `<div class="isaretler">${muhur(`yorum_${y.id}`)}${ilgiCip(ilgi_)}</div>` : ''}
     <div class="y-alt"><button class="y-like" data-is="yorum-begen" data-id="${y.id}" aria-pressed="${bg}" aria-label="Beğen, ${y.begeni.length} beğeni">${ikon('kalp', 19, 2.2)}<span>${y.begeni.length || 'Beğen'}</span></button>
       ${Object.entries(say).filter(([e]) => EMOJI[e]).map(([e, n]) => `<button class="y-emo" data-is="yorum-tepki" data-id="${y.id}" data-no="${e}" aria-pressed="${y.tepki[b] === e}" aria-label="${EMOJI[e][1]}, ${n} kişi">${EMOJI[e][0]}<span>${n}</span></button>`).join('')}

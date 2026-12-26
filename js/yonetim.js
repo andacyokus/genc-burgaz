@@ -2,26 +2,25 @@
 
 /* Canlı adresin ilk içeriği: gerçek işler ve gerçek etkinlik olduğu gibi; kurgu olan her kayıt “Örnek” etiketli, uydurma kişi ve sayı yok */
 function canliTohum() {
-  const o = ornekVeri(), al = (k, l) => Object.fromEntries(l.filter((id) => o[k][id]).map((id) => [id, o[k][id]])), t = Date.now();
-  const cikar = (d, ...l) => { const y = { ...d }; for (const k of l) delete y[k]; return y; };
-  const etkinlik = { kurul: { ad: 'Gençlik Meclisi genel kurulu', tur: 'Kent', afis: 'kurul', tarih: '2026-12-27', bas: '12.00', son: '17.00', yer: 'LYSA B9 Atölyesi', kap: 100, durum: 'yayin', erisim: [], akis: [], metin: 'Birlikte karar veriyoruz. Aşağıya yorumunu bırak, toplantıda birlikte okuyalım. Katılmak için uygulamadan kayıt gerekmez; yer ayırtma burada yalnızca deneme içindir.' } };
-  for (const id of ['mic', 'ing', 'fikir', 'film', 'fidan', 'tenis']) etkinlik[id] = { ...cikar(o.etkinlik[id], 'kisiler', 'geri', 'sahne', 'destek', 'ani'), ornek: true };
-  const gorev = {}; for (const id of ['kapi', 'teknik', 'foto', 'dikim', 'skor']) gorev[id] = { ...cikar(o.gorev[id], 'kisiler'), ornek: true };
-  const fikir = {}; let n = 0; for (const id of ['kutup', 'wifi', 'isik', 'bisiklet', 'atolye', 'otobus']) fikir[id] = { ...cikar(o.fikir[id], 'gorus', 'destek', 'ekip', 'yanit', 'durum', 'esikTarih', 'adim', 'sahip'), oy: 0, t: ++n };
-  const ilan = {}, kulup = {}, yer_ = {}, usta = {}, ortak = {}, firsat = {}, sorun = {}, durak = {};
-  for (const [id, d] of Object.entries(o.ilan)) ilan[id] = { ...cikar(d, 'kaydeden'), ornek: true };
-  for (const [id, d] of Object.entries(o.kulup)) kulup[id] = { ...cikar(d, 'kisiler', 'gelen'), ornek: true };
-  for (const [id, d] of Object.entries(o.yer)) yer_[id] = { ...cikar(d, 'rez'), ornek: true };
-  for (const [id, d] of Object.entries(o.usta)) usta[id] = { ...cikar(d, 'cirak'), ornek: true };
-  for (const id of ['kuzine', 'sayfa', 'teker', 'perde', 'tezgah']) ortak[id] = { ...o.ortak[id], indirimSay: 0, ornek: true };
-  for (const [id, d] of Object.entries(o.firsat)) firsat[id] = { ...cikar(d, 'alan'), ornek: true };
-  for (const id of ['asansor', 'kaldirim']) sorun[id] = { ...cikar(o.sorun[id], 'goren', 'adim'), oy: 0, durum: 'yeni', bakildi: true };
-  for (const [id, d] of Object.entries(o.durak)) durak[id] = cikar(d, 'damga');
-  const gun = al('gun', Object.keys(o.gun).filter((x) => x !== 'kurul'));
-  return { etkinlik, gorev, fikir, ilan, kulup, yer: yer_, usta, ortak, firsat, sorun, durak, gun, is: Object.fromEntries(Object.entries(o.is).filter(([, d]) => !d.ornek)),
-    duyuru: { d1: { t: isoYaz(new Date()), ad: 'Genç Burgaz deneme sürümü açıldı', metin: '“Örnek” etiketli kayıtlar gösterim içindir. Fikirlerin ve yorumların gerçek.', git: 'fikirler' }, d2: { t: isoYaz(new Date()), ad: 'Genel kurul için yorumunu yaz', metin: '27 Aralık Pazar 12.00, LYSA B9 Atölyesi.', git: 'etkinlik-kurul' } },
-    anket: { gun: { t, soru: o.anket.gun.soru, secenek: o.anket.gun.secenek, taban: [], acik: true } },
-    ayar: { hesap: o.ayar.hesap, puan: o.ayar.puan, genel: { esik: 10, yanitGun: 30 } } };
+  const o = ornekVeri(), t = Date.now(), bugun_ = isoYaz(new Date()), cikti = {};
+  /* Gösterim içeriği: hepsi “Örnek” etiketli, Ayarlar > Veri'den tek dokunuşla kalkar */
+  for (const k of ['etkinlik', 'gorev', 'fikir', 'duyuru', 'anket', 'ilan', 'kulup', 'yer', 'sorun', 'usta', 'ortak', 'firsat', 'cekilis']) cikti[k] = Object.fromEntries(Object.entries(o[k]).map(([id, d]) => [id, { ...d, ornek: true }]));
+  /* Gerçek içerik */
+  cikti.etkinlik.kurul = { ad: 'Gençlik Meclisi genel kurulu', tur: 'Kent', afis: 'kurul', tarih: '2026-12-27', bas: '12.00', son: '17.00', yer: 'LYSA B9 Atölyesi', kap: 100, durum: 'yayin', erisim: [], akis: [], metin: 'Birlikte karar veriyoruz. Aşağıya yorumunu bırak, toplantıda birlikte okuyalım. Katılmak için uygulamadan kayıt gerekmez; yer ayırtma burada yalnızca deneme içindir.' };
+  cikti.duyuru.acilis = { t: bugun_, ad: 'Genç Burgaz deneme sürümü açıldı', metin: '“Örnek” etiketli kayıtlar gösterim içindir. Senin yazdığın fikir ve yorumlar gerçek.', git: 'fikirler' };
+  cikti.duyuru.genelkurul = { t: bugun_, ad: 'Genel kurul için yorumunu yaz', metin: '27 Aralık Pazar 12.00, LYSA B9 Atölyesi.', git: 'etkinlik-kurul' };
+  cikti.durak = o.durak; cikti.is = Object.fromEntries(Object.entries(o.is).filter(([, d]) => !d.ornek)); cikti.gun = Object.fromEntries(Object.entries(o.gun).filter(([id]) => id !== 'kurul'));
+  cikti.ayar = { hesap: o.ayar.hesap, puan: o.ayar.puan, genel: o.ayar.genel, hedef: { ...o.ayar.hedef, ornek: true }, oylama: { ...o.ayar.oylama, ornek: true } };
+  const x = (n) => Array.from({ length: n }, (_, i) => `x${i}`);
+  return [cikti, {
+    uye: { u1: 'Nehir B.', u2: 'Emir K.', u3: 'Zeynep Ç.', u4: 'Ozan M.', u5: 'Defne K.', u6: 'Mert A.' }, yildiz: ['fikir_atolye'],
+    yorum: [
+      { id: 'o4', yer: 'etkinlik-fidan', uye: 'u6', metin: 'Servis istasyondan da geçer mi?', begeni: [] },
+      { id: 'o1', yer: 'etkinlik-mic', uye: 'u1', metin: 'İki şarkıyla geliyorum. Gitar için jak girişi var mı?', begeni: ['u2', 'u3'] },
+      { id: 'o2', yer: 'etkinlik-mic', uye: 'u4', metin: 'Sahneye ilk kez çıkacaklar için sıcak bir köşe ayıralım, birlikte prova yapalım.', begeni: [...x(34), 'u1', 'u3', 'u5', 'u6'], tepki: { u1: 'alkis', u5: 'alkis', u2: 'fikir' }, yildiz: true },
+      { id: 'o3', yer: 'etkinlik-mic', uye: 'u3', metin: 'Geçen seferki gibi seyirciler de bir şarkıya eşlik etsin', begeni: [...x(9), 'u4'], tepki: { u6: 'kutla' } }
+    ]
+  }];
 }
 
 /* ---------- Giriş ---------- */
@@ -220,8 +219,8 @@ const SEKME = {
   },
   ayarlar_veri(sekme) {
     const eski = gecmis().filter((e) => katilan(e).some((k) => k.ad)), l = [];
-    if (Depo.sunucu && Depo.bos) l.push(satir({ g: simge('oynat'), ad: 'Başlangıç içeriğini yükle', alt: 'Meclisin gerçek işleri, genel kurul ve “Örnek” etiketli birkaç etkinlik.', sag: `<button class="k-dugme ana" data-is="p-tohum" data-id="1">Yükle</button>` }));
-    if (Depo.sunucu && !Depo.bos) l.push(satir({ g: simge('cop'), ad: 'Örnek kayıtları kaldır', alt: '“Örnek” etiketli etkinlik, ilan, işletme ve ustaları siler. Gerçek kayıtlara dokunmaz.', sag: kucuk('Kaldır', 'p-ornek-sil', '1') }));
+    if (Depo.sunucu && !Depo.ornekVar) l.push(satir({ g: simge('oynat'), ad: Depo.bos ? 'İçeriği yükle' : 'Örnek kayıtları yükle', alt: Depo.bos ? 'Meclisin gerçek işleri, genel kurul ve önizlemedeki bütün örnekler. Örnekler etiketlidir, sonra tek dokunuşla kalkar.' : 'Önizlemedeki etkinlik, fikir, yorum ve işletmeler geri gelir. Gerçek kayıtlara dokunmaz.', sag: `<button class="k-dugme ana" data-is="p-tohum" data-id="1">Yükle</button>` }));
+    if (Depo.sunucu && Depo.ornekVar) l.push(satir({ g: simge('cop'), ad: 'Örnek kayıtları kaldır', alt: '“Örnek” etiketli her şey silinir: etkinlik, fikir, yorum, ilan, işletme, usta. Örnek etkinliklere yazılan gerçek yorumlar da gider.', sag: kucuk('Kaldır', 'p-ornek-sil', '1') }));
     if (indirici) l.push(satir({ g: simge('indir'), ad: 'Yedek al', alt: 'Bütün kayıtlar tek dosyada. İçinde kişisel bilgi vardır, paylaşma.', sag: kucuk('İndir', 'p-yedek', '1') }));
     if (!Depo.sunucu) l.push(satir({ g: simge('geri'), ad: 'Örnek içeriğe dön', alt: 'Bu ön gösterimde yaptığın değişiklikleri siler.', sag: kucuk('Sıfırla', 'p-sifirla-sor', '1') }));
     return `${p_bas({ ad: 'Ayarlar', sekme })}${liste_(l, 'Burada yapılacak bir şey yok.')}<h2 style="margin:30px 0 10px">Kişisel kayıtlar</h2><p class="y-not">Etkinlik bitince ad ve kodları sil. Kaç kişinin geldiği kalır.</p>${liste_(eski.map((e) => satir({ g: etkAfis(e), ad: esc(e.ad), alt: `${gunAy(e.tarih)}. ${katilan(e).length} kişinin adı duruyor`, sag: kucuk('Adları sil', 'p-temizle', e.id) })), 'Geçmiş etkinliklerde ad kalmadı.')}`;
@@ -270,7 +269,7 @@ Object.assign(EYLEM, {
   'p-uye-engel': (id, d) => { sosyal.engelle(id, !!d.dataset.no); ciz(true); bildir(d.dataset.no ? 'Hesap yazmaya kapatıldı' : 'Engel kaldırıldı'); },
   'p-uye-yetki': (id) => { if (!eminMi()) return; sosyal.yetki(id, null); ciz(true); bildir('Yetki alındı'); },
   'p-uye-sil': (id) => { if (!eminMi()) return; sosyal.uyeSil(id); ciz(true); bildir('Hesap kapatıldı, kayıtları silindi'); },
-  async 'p-tohum'(id, d) { d.disabled = true; d.textContent = 'Yükleniyor…'; const v = await Depo.tohumla(canliTohum()); ciz(true); bildir(v ? 'Uygulama hazır' : 'Yüklenemedi, yeniden dene'); },
+  async 'p-tohum'(id, d) { d.disabled = true; d.textContent = 'Yükleniyor…'; const v = await Depo.tohumla(...canliTohum()); ciz(true); bildir(v ? 'Uygulama hazır' : 'Yüklenemedi, yeniden dene'); },
   async 'p-ornek-sil'() { if (!eminMi()) return; const v = await Depo.ornekleriSil(); ciz(true); if (v) bildir('Örnek kayıtlar silindi'); }
 });
 

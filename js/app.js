@@ -185,7 +185,7 @@ const SAYFALAR = {
     const sutun = (yon, ad, dugme) => `<section><h2 class="bas">${ad}</h2><ul class="gorusler">${g.filter((x) => x.yon === yon).map((x) => `<li><p>${esc(x.metin)}</p>${ilgiCip(gorusIlgi(x))}<div><span class="ince">${esc(x.ad)}</span><button class="katiliyorum" data-is="katiliyorum" data-id="${id}" data-no="${esc(x.gid)}" aria-pressed="${!!x.begeni?.[ben]}">Katılıyorum <b>${x.n}</b></button></div></li>`).join('') || `<li class="ince">Henüz yazılmadı.</li>`}</ul><button class="dugme ikinci" data-is="ac" data-id="gorus-${id}-${yon === 1 ? 'arti' : 'eksi'}">${dugme}</button></section>`;
     const ekip = canli(f.ekip), dizi = Math.max(3, ekip.length + (ekip.length >= 3 && !f.ekip?.[ben] ? 1 : 0));
     const ekipSay = ekip.length - (f.ekip?.[ben] ? 1 : 0);
-    return `<div class="siluet alan"><div class="ic">${ustSatir(['fikirler', 'Fikirler'])}<div class="fikir-bas"><div><h1>${esc(f.ad)}</h1><p>${esc(f.metin)}</p>${f.kaynak ? `<p class="raporda">${ikon('tamam', 16, 2.8)}Raporda da var: ${RAPOR.kim}</p>` : ''}${muhur(`fikir_${id}`)}${uyelik.yonetici ? onemDugme(`fikir_${id}`) : ''}${['bitti', 'olmadi'].includes(d) ? '' : ilgiYol(oy(f))}</div>
+    return `<div class="siluet alan"><div class="ic">${ustSatir(['fikirler', 'Fikirler'])}<div class="fikir-bas"><div><h1>${esc(f.ad)}${ornekEt(f)}</h1><p>${esc(f.metin)}</p>${f.kaynak ? `<p class="raporda">${ikon('tamam', 16, 2.8)}Raporda da var: ${RAPOR.kim}</p>` : ''}${muhur(`fikir_${id}`)}${uyelik.yonetici ? onemDugme(`fikir_${id}`) : ''}${['bitti', 'olmadi'].includes(d) ? '' : ilgiYol(oy(f))}</div>
         <div class="tek-kule" style="--h:${Math.round(govde(oy(f)) * .8)}px"><button class="kule ${destekli(f) ? 'destekli' : ''}" data-is="destek" data-id="${id}" data-kucuk="1" tabindex="-1" aria-hidden="true"><b>${oy(f)}</b><i></i><u></u></button></div></div>
         <div class="secili" style="padding-top:18px"><p data-durum="${id}">${durumYazi(f)}</p>${['bitti', 'olmadi'].includes(d) ? '' : oyDugme(f)}</div></div></div>
       <div class="ic"><ol class="yolculuk" aria-label="Fikrin yolculuğu">${adimlar.map((a, i) => `<li class="${i < simdi ? 'gecti' : i === simdi ? 'simdi' : ''}" ${i === simdi ? 'aria-current="step"' : ''}><i>${i < simdi || (i === simdi && a === 'bitti') ? ikon('tamam', 16, 3) : ''}</i>${EVRE[a]}</li>`).join('')}</ol>
@@ -301,7 +301,7 @@ const SAYFALAR = {
 
 const yok = (git, ad, yazi) => `<div class="lila-alan" style="min-height:100vh"><div class="ic">${ustSatir([git, ad])}<h1 style="margin:22px 0 16px">${yazi}</h1><a class="dugme" href="#${git}">Geri dön</a></div></div>`;
 const kucukBilet = (e) => { const b = biletim(e); return `<a class="kucuk-bilet" href="#bilet-${e.id}"><span><small>${gunAyGun(e.tarih)}, ${esc(e.bas)}</small><strong>${esc(e.ad)}</strong><small>${esc(e.yer)}</small></span><i>${ikon('bilet', 30)}${b.durum === 'hazir' ? 'Kodu aç' : b.durum === 'yedek' ? `${b.sira}. yedek` : 'Bekliyor'}</i></a>`; };
-const duyuruSatir = (d) => `<li><a class="duyuru" href="#${esc(d.git || 'ana')}"><span class="ince">${gunAy(d.t)}</span><h3>${esc(d.ad)}</h3><span class="metin">${esc(d.metin)}</span>${ikon('ileri', 20)}</a></li>`;
+const duyuruSatir = (d) => `<li><a class="duyuru" href="#${esc(d.git || 'ana')}"><span class="ince">${gunAy(d.t)}</span><h3>${esc(d.ad)}${ornekEt(d)}</h3><span class="metin">${esc(d.metin)}</span>${ikon('ileri', 20)}</a></li>`;
 const fikirSatir = (f) => `<li class="fikir ${onemli(`fikir_${f.id}`) ? 'onemli-fikir' : ''}"><a href="#fikir-${f.id}">${onemli(`fikir_${f.id}`) || ilgiNo(oy(f)) ? `<span class="isaretler">${muhur(`fikir_${f.id}`, true)}${ilgiCip(oy(f))}</span>` : ''}<h3>${esc(f.ad)}${ornekEt(f)}</h3>${f.metin ? `<p class="metin">${esc(f.metin)}</p>` : ''}</a><div class="alt"><span class="ince"><b data-oy="${f.id}" style="color:var(--ink)">${oy(f)} destek</b>, ${EVRE[evre(f)].toLocaleLowerCase('tr')}<br>${esc(f.konu)}${f.sahip === ben ? ', senin fikrin' : f.kaynak ? ', raporda da var' : ''}</span>${oyDugme(f)}</div></li>`;
 const ekipCiz = ekip;
 const gorevSatir = (g) => `<li class="gorev" data-gorev="${g.id}">${gorevIc(g)}</li>`;
@@ -518,13 +518,16 @@ const konumlar = {};
 const yer = () => { const p = location.hash.slice(1).split('-'); if (GB.panel) return ['panel', 'canli', 'sunum'].includes(p[0]) ? p : ['panel']; return SAYFALAR[p[0]] && p[0] !== 'panel' ? p : ['ana']; };
 let sonHtml = '';
 function git(h) { ileri = true; if (location.hash === `#${h}`) ciz(); else location.hash = h; }
+/* Örnek kayıt gösteren sayfaların başındaki ince şerit */
+const ORNEK_SAYFA = { ortaklar: ['ortak', 'Buradaki işletmeler örnek'], cekilis: ['cekilis', 'Çekiliş örnek'], pano: ['ilan', 'Buradaki ilanlar örnek, başvuru alınmıyor'], ilan: ['ilan', 'İlan örnek, başvuru alınmıyor'], kulupler: ['kulup', 'Örnek kulüplerle gösteriliyor'], kulup: ['kulup', 'Kulüp örnek'], yerler: ['yer', 'Yerler ve saatler örnek'], yer: ['yer', 'Yer ve saatler örnek'], ustalar: ['usta', 'Buradaki ustalar örnek'], usta: ['usta', 'Usta örnek'], gonullu: ['gorev', 'Örnek görevlerle gösteriliyor'], sorunlar: ['sorun', 'Örnek kayıtlarla gösteriliyor'], oylama: ['ayar', 'Oylamadaki sayılar örnek'] };
+const ornekSerit = (s, id) => { const x = ORNEK_SAYFA[s]; if (!Depo.sunucu || !x || !(id && Depo.al(x[0], id) ? Depo.al(x[0], id).ornek : Depo.liste(x[0]).some((d) => d.ornek))) return ''; return `<p class="ornek-serit">${x[1]}</p>`; };
 function ciz(yerinde) {
   const [s, id, alt] = yer(), kaydi = scrollY, ayni = cizili === location.hash, serit = $('#serit')?.scrollLeft, cipler = ayni ? $('.cipler')?.scrollLeft : 0, panelde = s === 'panel';
   if (GB.panel && Depo.sunucu && !uyelik.yonetici) { if (yerinde && $('.p-giris') && ui.girisDurum === `${uyelik.var}${uyelik.ilkYonetici}`) return; ui.girisDurum = `${uyelik.var}${uyelik.ilkYonetici}`; document.body.className = 'girissiz'; $('#menu').innerHTML = ''; $('#sayfa').innerHTML = panelGiris(); cizili = null; document.title = 'Yönetim | Genç Burgaz'; return; }
   if (s === 'canli' && ayni && yerinde && $('#c-kisiler')) return canliGuncelle();
   cizili = location.hash;
   document.body.className = [s === 'etkinlik' || s === 'bilet' ? 'tam' : '', panelde ? 'panelde' : '', s === 'canli' ? 'canlida' : ''].join(' ').trim();
-  const h_ = SAYFALAR[s](id, alt, yer()[3]), degisti = !(yerinde && ayni && h_ === sonHtml && $('#sayfa').firstChild);
+  const h_ = `${GB.panel ? '' : ornekSerit(s, id)}${SAYFALAR[s](id, alt, yer()[3])}`, degisti = !(yerinde && ayni && h_ === sonHtml && $('#sayfa').firstChild);
   if (degisti) { $('#sayfa').innerHTML = h_; sonHtml = h_; }
   if (s === 'canli') canliGuncelle();
   if (GB.panel) { const m = panelMenu(ui.bolum); if ($('#menu')._son !== m) { $('#menu').innerHTML = m; $('#menu')._son = m; } }
