@@ -7,7 +7,7 @@ const kok = document.documentElement;
 const sakin = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* Kişisel tercihler bu cihazda kalır */
-const ANAHTAR = 'genc-burgaz-1';
+const ANAHTAR = window.GB?.gosterim ? 'genc-burgaz-1-gosterim' : 'genc-burgaz-1';
 let D = { tema: 'mor', buyuk: false, ad: 'Deniz Kaya', okunan: [], yedekti: [] };
 try { D = { ...D, ...JSON.parse(localStorage.getItem(ANAHTAR) || '{}') }; } catch (e) { /* tercih yoksa varsayılanla başla */ }
 const sakla = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch (e) { /* gizli pencere */ } };
