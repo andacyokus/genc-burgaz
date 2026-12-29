@@ -1,5 +1,5 @@
 /* Genç Burgaz yönetim: çalışma masası. Uygulamadan bilerek ayrı: açık gri zemin, beyaz kutular, sıkı düzen, tek vurgu rengi */
-.panelde { --taban: #F4F6FB; --zemin: #FFFFFF; --cizgi: #DFE4F0; --cerceve: #C3CBDE; --yuzey: #E3EBFE; --yuzey2: #ECEFF8; --ink: #10172A; --ink2: #433B57; --ink3: #655D79; --iyi: #0B6B5C; --iyi-z: #DDF5F0; --dikkat: #7A4A00; --dikkat-z: #FFEFCF; --kotu: #A5103A; --kotu-z: #FCE4EA; --alt-menu: 66px;
+.panelde { --taban: #F4F6FB; --zemin: #FFFFFF; --cizgi: #DFE4F0; --cerceve: #C3CBDE; --yuzey: #E3EBFE; --yuzey2: #ECEFF8; --ink: #10172A; --ink2: #3A4560; --ink3: #56617E; --iyi: #0B6B5C; --iyi-z: #DDF5F0; --dikkat: #7A4A00; --dikkat-z: #FFEFCF; --kotu: #A5103A; --kotu-z: #FCE4EA; --alt-menu: 66px;
   background: var(--taban); font-size: .98rem; }
 .panelde h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; } .panelde h2 { font: 700 1.06rem/1.3 Figtree, sans-serif; letter-spacing: 0; } .panelde h3 { font: 700 1rem/1.3 Figtree, sans-serif; letter-spacing: 0; }
 .panel { padding-block: 16px 40px; max-width: 1240px; }
