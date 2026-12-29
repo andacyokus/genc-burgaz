@@ -77,10 +77,6 @@ const hediyeKart = (h) => {
   const o = ortakAl(h.ortak), var_ = h.alan?.[ben], n = kalanStok(h), eksik = h.puan - bakiye();
   return `<li><button class="hediye" data-is="${var_ ? 'kupona' : 'ac'}" data-id="${var_ ? h.id : `hediye-${h.id}`}">${gorsel(h.gorsel)}<span class="puan-etiket">${h.puan} puan</span><span class="yazi"><b>${esc(h.ad)}</b><span class="ince">${esc(o?.ad || 'Genç Burgaz')}</span><span class="durumu">${var_ ? (var_.kullanildi ? 'Kullandın' : 'Kuponun hazır') : !n ? 'Tükendi' : eksik > 0 ? `${eksik} puan daha` : `Alabilirsin, ${n} tane kaldı`}</span></span></button></li>`;
 };
-function hediyeSeridi() {
-  const l = hediyeler().filter((h) => kalanStok(h) && !h.alan?.[ben]).slice(0, 5);
-  return l.length ? `<section class="bolum"><div class="ic">${baslik('Puanınla alabileceklerin', 'firsatlar')}</div><ul class="hediye-serit">${l.map(hediyeKart).join('')}</ul></section>` : '';
-}
 function seviyeBlok() {
   const k = kazanc(), s = seviyeNo(k), sonraki = SEVIYE[s + 1];
   return `<div class="seviye">${merdiven(s)}<ol>${SEVIYE.map(([, ad], i) => `<li ${i === s ? 'aria-current="true"' : ''}>${ad}</li>`).join('')}</ol></div>
@@ -105,7 +101,7 @@ function hedefKart() {
 Object.assign(SAYFALAR, {
   firsatlar() {
     const f = ui.firsat || 'Hepsi', goster = (x) => f === 'Hepsi' || f === x, i = indirimler(), h = hediyeler(), c_ = cekilisler();
-    return `<div class="lila-alan"><div class="ic">${ustSatir()}<h1 style="margin:22px 0 8px">Fırsatlar</h1><p style="max-width:52ch;margin-bottom:6px">Katıldıkça puan kazan, Burgaz esnafında ve sahnede kullan.</p>${ORNEK_NOT}</div></div>
+    return `<div class="lila-alan"><div class="ic">${ustSatir(['kesfet', 'Keşfet'])}<h1 style="margin:22px 0 8px">Fırsatlar</h1><p style="max-width:52ch;margin-bottom:6px">Katıldıkça puan kazan, Burgaz esnafında ve sahnede kullan.</p>${ORNEK_NOT}</div></div>
       <div class="ic"><div style="margin-top:22px">${hedefKart()}</div>
       <div class="cipler" role="group" aria-label="Fırsat türü" style="margin-top:18px">${['Hepsi', 'Hediyeler', 'İndirimler', 'Çekilişler'].map((x) => `<button class="cip" data-is="firsat-tur" data-id="${x}" aria-pressed="${x === f}">${x}</button>`).join('')}</div>
       ${goster('Hediyeler') ? `<section class="bolum">${baslik('Hediyeler')}<ul class="hediyeler">${h.map(hediyeKart).join('')}</ul></section>` : ''}

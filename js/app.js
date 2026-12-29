@@ -8,8 +8,10 @@ const sakin = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* Kişisel tercihler bu cihazda kalır */
 const ANAHTAR = window.GB?.gosterim ? 'genc-burgaz-1-gosterim' : 'genc-burgaz-1';
-let D = { tema: 'mor', buyuk: false, ad: 'Deniz Kaya', okunan: [], yedekti: [] };
+let D = { tema: 'sistem', buyuk: false, ad: 'Deniz Kaya', okunan: [], yedekti: [] };
 try { D = { ...D, ...JSON.parse(localStorage.getItem(ANAHTAR) || '{}') }; } catch (e) { /* tercih yoksa varsayılanla başla */ }
+/* V1'de tema seçmemiş herkes mor görünüyordu; bir kez yeni görünüme geçirilir, klasik temalar ayarlarda durur */
+if (!D.v2) { if (D.tema === 'mor') D.tema = 'sistem'; D.v2 = 1; }
 const sakla = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch (e) { /* gizli pencere */ } };
 let ben = Depo.sunucu ? 'ziyaretci' : 'ben', indirici = null, varlik = null;
 if (Depo.sunucu) D.ad = '';
@@ -80,7 +82,9 @@ function bildirimler() {
 const okunmamis = () => [...bildirimler().map((b) => b.k), ...duyurular().map((d) => `duyuru:${d.id}`)].filter((k) => !D.okunan.includes(k));
 
 /* Ortak parçalar */
-const ustSatir = (geri) => geri
+/* “Keşfet”e dönen alt sayfalar, menüdeki yeni üst sayfasına döner */
+const ustSayfa = (geri) => { const u = AIT[yer()[0]]; return geri?.[0] === 'kesfet' && ['uret', 'topluluk'].includes(u) ? [u, BASLIK[u]] : geri; };
+const ustSatir = (geri_, geri = ustSayfa(geri_)) => geri
   ? `<div class="ust"><a class="yuvarlak" href="#${geri[0]}" aria-label="${geri[1]} sayfasına dön">${ikon('geri')}</a><span class="yol">${geri[1]}</span></div>`
   : `<div class="ust"><a class="marka" href="#ana">${LOGO()}Genç Burgaz</a>
       <a class="yuvarlak" href="#duyurular" aria-label="Bildirimler">${ikon('zil')}${okunmamis().length ? '<i class="okunmadi"></i>' : ''}</a>
@@ -89,7 +93,7 @@ const gunKutu = (s) => { const t = isoOku(s); return `<span class="gun"><b>${t.g
 const BILET_DURUM = { hazir: ['tamam', 'Yerin hazır'], veli: ['saat', 'Veli onayı bekliyor'], yedek: ['saat', 'Yedek listedesin'] };
 const biletEtiket = (e) => { const b = biletim(e); return b ? `<span class="etiket">${ikon(BILET_DURUM[b.durum][0], 16, 2.8)}${b.durum === 'yedek' ? `${b.sira}. yedeksin` : BILET_DURUM[b.durum][1]}</span>` : ''; };
 /* Kapak fotoğrafı varsa o, yoksa seçilen çizim */
-const etkAfis = (e) => { const s = e.kapak && fotoKaynak(e.kapak); return s ? `<img class="afis" src="${esc(s)}" alt="" data-afis="${esc(e.afis || 'fikir')}">` : afis(e.afis); };
+const etkAfis = (e) => { const s = e.kapak && fotoKaynak(e.kapak); return s ? `<img class="afis" src="${esc(s)}" alt="" data-afis="${esc(e.afis || 'fikir')}">` : afis(e.afis).replace('class="afis"', `class="afis t-${esc(e.tur || '')}"`); };
 const etkSatir = (e) => `<li><a class="etk" href="#etkinlik-${e.id}">${etkAfis(e)}<span><span class="ne">${gunAyGun(e.tarih)}, ${esc(e.bas)}</span><h3>${esc(e.ad)}${ornekEt(e)}</h3><span class="ince">${esc(e.yer)}</span>${biletEtiket(e) || `<b class="kalan">${kalanYazi(e)}</b>`}</span></a></li>`;
 const oyIc = (f) => (destekli(f) ? `${ikon('tamam', 19, 2.8)}Destekledin` : 'Destekle');
 const oyDugme = (f) => `<button class="oy" data-is="destek" data-id="${f.id}" aria-pressed="${destekli(f)}">${oyIc(f)}</button>`;
@@ -111,7 +115,7 @@ function siluet(ust, etiket) {
     </div>
     <div class="secili">${seciliIc(s)}</div></div>`;
 }
-const seciliIc = (f) => `<a href="#fikir-${f.id}"><h3>${esc(f.ad)}</h3><p data-durum="${f.id}">${durumYazi(f)}</p></a>${oyDugme(f)}`;
+const seciliIc = (f) => `<a href="#fikir-${f.id}"><h3>${esc(f.ad)}${ornekEt(f)}</h3><p data-durum="${f.id}">${durumYazi(f)}</p></a>${oyDugme(f)}`;
 
 function nabiz(a) {
   const benimki = a.cevap?.[ben], cevapli = benimki !== undefined && benimki !== null;
@@ -130,35 +134,11 @@ const puanla = (e) => `<div class="puanla"><div><h3>${esc(e.ad)} nasıldı?</h3>
 
 /* Sayfalar */
 const SAYFALAR = {
-  ana() {
-    const l = etkinlikler(), b = biletler()[0], bb = b && biletim(b), g = gorevler().find((x) => !gorevim(x) && ekipte(x) < x.kisi);
-    const soru = b && bb.durum === 'hazir' && !bb.onay && gunFark(b.tarih) <= 3;
-    const p = katildiklarim().find((e) => !e.geri?.[ben]), a = Depo.liste('anket').filter((x) => x.acik).sort((x, y) => y.t - x.t)[0];
-    return `<div class="duvar"><div class="ic">${ustSatir()}
-        <div class="bas"><h1>Burgaz’da<br>sırada ne var?</h1><div class="oklar"><button class="yuvarlak" data-is="kaydir" data-yon="-1" aria-label="Önceki afişler">${ikon('geri')}</button><button class="yuvarlak" data-is="kaydir" data-yon="1" aria-label="Sonraki afişler">${ikon('ileri')}</button></div></div></div>
-      <div class="serit" id="serit">${l.map((e) => `<a class="pano" href="#etkinlik-${e.id}">${etkAfis(e)}${gunKutu(e.tarih)}${biletEtiket(e)}<span class="yazi"><h2>${esc(e.ad)}${ornekEt(e)}</h2><span>${GUNLER[isoOku(e.tarih).getDay()]} ${esc(e.bas)}, ${esc(e.yer)}</span><b class="kalan">${kalanYazi(e)}</b></span></a>`).join('')}</div>
-      ${l.length ? '' : '<p class="ic">Yeni etkinlikler hazırlanıyor. Bu arada bir fikri destekleyebilirsin.</p>'}</div>
-      ${canliSerit()}
-      ${b ? `<section class="ic bolum">${baslik('Sıradaki biletin')}${kucukBilet(b)}${soru ? `<div class="gelir"><span>${gunFark(b.tarih) ? `${gunFark(b.tarih)} gün kaldı.` : 'Bugün!'} Geliyor musun?</span><button class="oy" data-is="gelirim" data-id="${b.id}">Geliyorum</button><a class="duz" href="#bilet-${b.id}">Gelemem</a></div>` : ''}</section>` : ''}
-      <section class="siluet alan" style="margin-top:34px">${siluet(baslik('Fikirler destekle büyüyor', 'fikirler'), 'Fikirlerin destek sayıları')}</section>
-      ${haftaSeridi()}
-      ${hediyeSeridi()}
-      <div class="ic"><section class="bolum">${baslik('Söz sende')}<div class="soz">${a ? nabiz(a) : ''}${oylamaKart()}${p ? puanla(p) : ''}</div></section></div>
-      <div class="ic ikili">
-        ${g ? `<section class="bolum">${baslik('Bir el daha lazım', 'gonullu', 'Görevler')}<ul class="satirlar">${gorevSatir(g)}</ul></section>` : ''}
-        ${panodanBolum()}
-        <section class="bolum">${baslik('Duyurular', 'duyurular')}<ul class="satirlar">${duyurular().slice(0, 3).map(duyuruSatir).join('')}</ul></section>
-      </div>
-      ${yaptikBolumu()}
-      ${hesapBolumu()}
-      <p class="ic ince dipnot">Lüleburgaz Kent Konseyi Gençlik Meclisi için hazırlanan deneme sürümüdür. “Biz yaptık” bölümündeki işler gerçektir; ${Depo.sunucu ? '“Örnek” etiketli kayıtlar gösterim içindir' : 'diğer etkinlikler, kişiler ve sayılar örnektir'}.</p>`;
-  },
-
   etkinlikler() {
     const hepsi = etkinlikler(), turler = ['Tümü', ...new Set(hepsi.map((e) => e.tur)), 'Rampa var'];
     const uyar = (e) => ui.tur === 'Tümü' || e.tur === ui.tur || (ui.tur === 'Rampa var' && e.erisim?.includes('rampa'));
     const liste = hepsi.filter(uyar);
-    return `<div class="ic alan">${ustSatir()}
+    return `<div class="ic alan">${ustSatir(['kesfet', 'Keşfet'])}
       <div class="bas" style="margin:22px 0 14px"><h1>Etkinlikler</h1><a class="takvim-git" href="#takvim">${ikon('takvim', 20)}Takvim</a></div>
       <div class="cipler" role="group" aria-label="Etkinlik türü">${turler.map((t) => `<button class="cip" data-is="tur" data-id="${esc(t)}" aria-pressed="${t === ui.tur}">${esc(t)}</button>`).join('')}</div>
       <ul class="satirlar cift" style="margin-top:18px">${liste.map(etkSatir).join('')}</ul>
@@ -168,7 +148,7 @@ const SAYFALAR = {
   fikirler() {
     const acik = acikFikirler(), biten = fikirler().filter((f) => ['bitti', 'olmadi'].includes(evre(f))), konular = ['Tümü', ...new Set(acik.map((f) => f.konu))];
     const liste = acik.filter((f) => ui.konu === 'Tümü' || f.konu === ui.konu);
-    return `<div class="siluet alan">${siluet(`${ustSatir()}<h1 style="margin:22px 0 6px">Fikir bankası</h1><p>Her figür bir fikir. Destek geldikçe boyu uzar; ${ayar().esik} desteği geçene ekip ${ayar().yanitGun} gün içinde yanıt verir.</p>`, 'Fikirlerin destek sayıları')}</div>
+    return `<div class="siluet alan">${siluet(`${ustSatir(['uret', 'Üret'])}<h1 style="margin:22px 0 6px">Fikir bankası</h1><p>Her figür bir fikir. Destek geldikçe boyu uzar; ${ayar().esik} desteği geçene ekip ${ayar().yanitGun} gün içinde yanıt verir.</p>`, 'Fikirlerin destek sayıları')}</div>
       <div class="ic"><div style="padding-top:22px"><button class="dugme genis" data-is="ac" data-id="fikir">${ikon('kalem', 21)}Fikrini yaz</button></div>
       <div style="margin-top:14px">${oylamaKart()}</div>
       <div class="cipler" role="group" aria-label="Konu" style="margin-block:18px 14px">${konular.map((k) => `<button class="cip" data-is="konu" data-id="${esc(k)}" aria-pressed="${k === ui.konu}">${esc(k)}</button>`).join('')}</div>
@@ -245,16 +225,16 @@ const SAYFALAR = {
   duyurular() {
     const yeni = okunmamis(), ozel = bildirimler().reverse(), l = duyurular();
     D.okunan = [...new Set([...D.okunan, ...yeni])].slice(-200); sakla();
-    return `<div class="ic alan">${ustSatir(['ana', 'Ana sayfa'])}<h1 style="margin:22px 0 18px">Bildirimler</h1>
+    return `<div class="ic alan">${ustSatir(['topluluk', 'Topluluk'])}<h1 style="margin:22px 0 18px">Bildirimler</h1>
       ${ozel.length ? `<ul class="ozel">${ozel.map((b) => `<li><a href="#${b.git}" class="${yeni.includes(b.k) ? 'yeni' : ''}"><i>${ikon(b.ic, 22)}</i><span><b>${esc(b.ad)}</b><span>${esc(b.metin)}</span></span></a></li>`).join('')}</ul>` : ''}
       <section style="padding-top:26px">${baslik('Duyurular')}<ul class="satirlar">${l.map(duyuruSatir).join('')}</ul></section></div>`;
   },
 
   ayarlar() {
-    const T = [['mor', 'Mor', '#FFFFFF', '#1E0F45', '#E8E0FF', '#3B1A8F', '#7A56DB', '#2BD4C0'], ['gece', 'Gece', '#0D1733', '#FFFFFF', '#1F3166', '#33488A', '#5672C4', '#FFB84D'], ['canli', 'Canlı', '#FFFFFF', '#14110F', '#FFDC73', '#1B3FD8', '#FF8A6E', '#FF5A36'], ['doga', 'Doğa', '#FFFFFF', '#123C2E', '#DDEFE3', '#1C6B4F', '#5FA483', '#FF7A59']];
+    const T = [['acik', 'Açık', '#F7F8FC', '#10172A', '#E3EBFE', '#2563EB', '#8B5CF6', '#F97316'], ['koyu', 'Koyu', '#0B101E', '#F5F7FF', '#1D2B52', '#3B82F6', '#8B5CF6', '#FB8A3C'], ['sistem', 'Otomatik', '#F7F8FC', '#10172A', '#172554', '#3B82F6', '#8B5CF6', '#22D3EE'], ['mor', 'Mor', '#FFFFFF', '#1E0F45', '#E8E0FF', '#3B1A8F', '#7A56DB', '#2BD4C0'], ['gece', 'Gece', '#0D1733', '#FFFFFF', '#1F3166', '#33488A', '#5672C4', '#FFB84D'], ['canli', 'Canlı', '#FFFFFF', '#14110F', '#FFDC73', '#1B3FD8', '#FF8A6E', '#FF5A36'], ['doga', 'Doğa', '#FFFFFF', '#123C2E', '#DDEFE3', '#1C6B4F', '#5FA483', '#FF7A59']];
     return `<div class="ic alan">${ustSatir(['profil', 'Profil'])}<h1 style="margin:22px 0 22px">Ayarlar</h1>
-      ${baslik('Tema')}<div class="temalar">${T.map(([id, ad, z, m, y, a, o, v]) => `<button class="tema" data-is="tema" data-id="${id}" aria-pressed="${D.tema === id}"><svg class="on" viewBox="0 0 160 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="118" fill="${z}"/><rect width="160" height="78" fill="${y}"/><rect x="14" y="13" width="70" height="9" rx="4.500" fill="${m}"/><rect x="14" y="32" width="66" height="60" rx="10" fill="${a}"/><circle cx="47" cy="60" r="17" fill="${o}"/><circle cx="47" cy="60" r="8" fill="${v}"/><rect x="88" y="32" width="66" height="60" rx="10" fill="${v}"/>${figur(100, 92, 16, 38, a)}${figur(122, 92, 16, 48, m)}<rect x="14" y="101" width="92" height="7" rx="3.500" fill="${m}" opacity=".45"/></svg><span>${ad}${D.tema === id ? `<em>${ikon('tamam', 17, 3)}</em>` : ''}</span></button>`).join('')}</div>
-      <section class="bolum">${baslik('Yazı boyutu')}<div class="secenek" role="group" aria-label="Yazı boyutu" style="width:max-content"><button data-is="yazi" data-id="0" aria-pressed="${!D.buyuk}">Normal</button><button data-is="yazi" data-id="1" aria-pressed="${D.buyuk}">Büyük</button></div></section>
+      ${[['Tema', T.slice(0, 3), 'uclu', 'Otomatik, telefonunun açık ya da koyu ayarını izler.'], ['Klasik temalar', T.slice(3), '', 'İlk sürümün renkleri.']].map(([b_, l_, s_, n_]) => `<section style="margin-bottom:30px">${baslik(b_)}<p class="ince" style="margin:-8px 0 14px">${n_}</p><div class="temalar ${s_}">${l_.map(([id, ad, z, m, y, a, o, v]) => `<button class="tema" data-is="tema" data-id="${id}" aria-pressed="${D.tema === id}"><svg class="on" viewBox="0 0 160 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="118" fill="${z}"/><rect width="160" height="78" fill="${y}"/><rect x="14" y="13" width="70" height="9" rx="4.500" fill="${m}"/><rect x="14" y="32" width="66" height="60" rx="10" fill="${a}"/><circle cx="47" cy="60" r="17" fill="${o}"/><circle cx="47" cy="60" r="8" fill="${v}"/><rect x="88" y="32" width="66" height="60" rx="10" fill="${v}"/>${figur(100, 92, 16, 38, a)}${figur(122, 92, 16, 48, m)}<rect x="14" y="101" width="92" height="7" rx="3.500" fill="${m}" opacity=".45"/></svg><span>${ad}${D.tema === id ? `<em>${ikon('tamam', 17, 3)}</em>` : ''}</span></button>`).join('')}</div></section>`).join('')}
+      <section>${baslik('Yazı boyutu')}<div class="secenek" role="group" aria-label="Yazı boyutu" style="width:max-content"><button data-is="yazi" data-id="0" aria-pressed="${!D.buyuk}">Normal</button><button data-is="yazi" data-id="1" aria-pressed="${D.buyuk}">Büyük</button></div></section>
       <section class="bolum">${baslik('Gizlilik')}
         <details><summary>Hangi bilgilerimi istiyorsunuz?${ikon('ileri', 20)}</summary><p class="metin">Yalnızca adını ve 18 yaşından küçük olup olmadığını. Fotoğraf eklemek sana kalmış. Doğum tarihi, kimlik numarası, telefon ya da konum istenmez.</p></details>
         <details><summary>Bilgilerim nerede duruyor?${ikon('ileri', 20)}</summary><p class="metin">${Depo.sunucu ? 'Deneme sürümünde Google Firebase üzerinde, Belçika’daki bir veritabanında. Katıldığın etkinlikleri başka üyeler göremez; yalnızca kaç kişi olduğu görünür.' : Depo.ortak ? 'Kayıtlar bu sayfanın ortak veri alanında durur; yalnızca sayfanın sahibi ve davet ettiği düzenleyiciler görür.' : 'Bu ön gösterimde yazdıkların yalnızca bu tarayıcıda kalır; başka kimse görmez, bir sunucuya gitmez.'}</p></details>
@@ -510,9 +490,16 @@ function bildir(yazi) {
 }
 
 /* Gezinme */
-const MENU = [['ana', 'Ana sayfa', 'ana'], ['etkinlikler', 'Etkinlik', 'takvim'], ['fikirler', 'Fikirler', 'fikir'], ['kesfet', 'Keşfet', 'pusula'], ['firsatlar', 'Fırsatlar', 'hediye']];
-const AIT = { etkinlik: 'etkinlikler', bilet: 'profil', ozet: 'profil', fikir: 'fikirler', oylama: 'fikirler', duyurular: 'ana', ayarlar: 'profil', kupon: 'firsatlar', kart: 'firsatlar', cekilis: 'firsatlar', ortaklar: 'firsatlar', puan: 'profil', gonullu: 'kesfet', pano: 'kesfet', ilan: 'kesfet', kulupler: 'kesfet', kulup: 'kesfet', yerler: 'kesfet', yer: 'kesfet', pasaport: 'kesfet', sorunlar: 'kesfet', yardim: 'kesfet', takvim: 'etkinlikler', yaptik: 'kesfet', yapilan: 'kesfet', ustalar: 'kesfet', usta: 'kesfet', sunum: 'kesfet', kvkk: 'profil', canli: 'ana' };
-const BASLIK = { etkinlikler: 'Etkinlikler', fikirler: 'Fikir bankası', gonullu: 'Gönüllü', profil: 'Profil', ozet: 'Katılım özeti', duyurular: 'Bildirimler', ayarlar: 'Ayarlar', oylama: 'Oylama', panel: 'Yönetim', firsatlar: 'Fırsatlar', kupon: 'Kupon', kart: 'Genç kart', cekilis: 'Çekiliş', ortaklar: 'Destekçiler', puan: 'Puan', kesfet: 'Keşfet', pano: 'Pano', ilan: 'İlan', kulupler: 'Kulüpler', kulup: 'Kulüp', yerler: 'Yer ayır', yer: 'Yer ayır', pasaport: 'Burgaz pasaportu', sorunlar: 'Sorunlar', yardim: 'Yardım', takvim: 'Takvim', yaptik: 'Biz yaptık', yapilan: 'Biz yaptık', ustalar: 'Usta-çırak', usta: 'Usta-çırak', sunum: 'Sunum', kvkk: 'Aydınlatma metni', canli: 'Canlı ekran' };
+const MENU = [['ana', 'Ana Sayfa', 'ana'], ['kesfet', 'Keşfet', 'pusula'], ['uret', 'Üret', 'arti'], ['topluluk', 'Topluluk', 'kisiler'], ['profil', 'Profil', 'profil']];
+/* Yalnızca geniş ekrandaki yan menüde görünür */
+const KISAYOL = [['etkinlikler', 'Etkinlikler', 'bilet'], ['takvim', 'Takvim', 'takvim'], ['fikirler', 'Fikir bankası', 'fikir'], ['kulupler', 'Kulüpler', 'kalp'], ['firsatlar', 'Fırsatlar', 'hediye'], ['pano', 'Pano', 'pano']];
+const AIT = Object.fromEntries(Object.entries({
+  kesfet: 'etkinlikler etkinlik takvim firsatlar kart cekilis ortaklar pano ilan ustalar usta pasaport yardim',
+  uret: 'fikirler fikir oylama gonullu sorunlar yerler yer',
+  topluluk: 'kulupler kulup duyurular yaptik yapilan sunum canli',
+  profil: 'bilet kupon ozet ayarlar puan kvkk'
+}).flatMap(([ust, l]) => l.split(' ').map((x) => [x, ust])));
+const BASLIK = { uret: 'Üret', topluluk: 'Topluluk', etkinlikler: 'Etkinlikler', fikirler: 'Fikir bankası', gonullu: 'Gönüllü', profil: 'Profil', ozet: 'Katılım özeti', duyurular: 'Bildirimler', ayarlar: 'Ayarlar', oylama: 'Oylama', panel: 'Yönetim', firsatlar: 'Fırsatlar', kupon: 'Kupon', kart: 'Genç kart', cekilis: 'Çekiliş', ortaklar: 'Destekçiler', puan: 'Puan', kesfet: 'Keşfet', pano: 'Pano', ilan: 'İlan', kulupler: 'Kulüpler', kulup: 'Kulüp', yerler: 'Yer ayır', yer: 'Yer ayır', pasaport: 'Burgaz pasaportu', sorunlar: 'Sorunlar', yardim: 'Yardım', takvim: 'Takvim', yaptik: 'Biz yaptık', yapilan: 'Biz yaptık', ustalar: 'Usta-çırak', usta: 'Usta-çırak', sunum: 'Sunum', kvkk: 'Aydınlatma metni', canli: 'Canlı ekran' };
 let ileri = false, onceki = null, cizili = null;
 const konumlar = {};
 const yer = () => { const p = location.hash.slice(1).split('-'); if (GB.panel) return ['panel', 'canli', 'sunum'].includes(p[0]) ? p : ['panel']; return SAYFALAR[p[0]] && p[0] !== 'panel' ? p : ['ana']; };
@@ -531,7 +518,7 @@ function ciz(yerinde) {
   if (degisti) { $('#sayfa').innerHTML = h_; sonHtml = h_; }
   if (s === 'canli') canliGuncelle();
   if (GB.panel) { const m = panelMenu(ui.bolum); if ($('#menu')._son !== m) { $('#menu').innerHTML = m; $('#menu')._son = m; } }
-  else { const aktif = AIT[s] || s; $('#menu').innerHTML = `<a class="marka" href="#ana">${LOGO(40)}Genç Burgaz</a><ul>${MENU.map(([h, ad, ic]) => `<li><a href="#${h}" ${h === aktif ? 'aria-current="page"' : ''}><span>${ikon(ic)}</span>${ad}</a></li>`).join('')}</ul><p class="dip">Lüleburgaz Kent Konseyi Gençlik Meclisi için hazırlanan deneme sürümü.</p>`; }
+  else { const aktif = AIT[s] || s; $('#menu').innerHTML = `<a class="marka" href="#ana">${LOGO(40)}Genç Burgaz</a><ul>${MENU.map(([h, ad, ic]) => `<li class="m-${h}"><a href="#${h}" ${h === aktif && !KISAYOL.some(([k]) => k === s && innerWidth >= 960) ? 'aria-current="page"' : ''}><span>${ikon(ic)}</span>${ad}</a></li>`).join('')}</ul><p class="alt-baslik" id="kisayol-ad">Kısayollar</p><ul class="kisayol" aria-labelledby="kisayol-ad">${KISAYOL.map(([h, ad, ic]) => `<li><a href="#${h}" ${h === s ? 'aria-current="page"' : ''}><span>${ikon(ic)}</span>${ad}</a></li>`).join('')}</ul><p class="dip">Lüleburgaz Kent Konseyi Gençlik Meclisi için hazırlanan deneme sürümü.</p>`; }
   const ad = s === 'etkinlik' || s === 'bilet' ? etk(id)?.ad : s === 'fikir' ? Depo.al('fikir', id)?.ad : BASLIK[s];
   document.title = ad ? `${ad} | Genç Burgaz` : 'Genç Burgaz';
   if (!degisti) return;
@@ -554,4 +541,10 @@ document.addEventListener('keydown', (o) => {
     if (k) { o.preventDefault(); k.focus(); k.scrollIntoView({ inline: 'start', block: 'nearest' }); }
   }
 });
-function gorunumUygula() { kok.dataset.tema = GB.panel ? 'mor' : D.tema; kok.classList.toggle('buyuk', D.buyuk); }
+const koyuMu = matchMedia('(prefers-color-scheme: dark)');
+function gorunumUygula() {
+  kok.dataset.tema = GB.panel ? 'acik' : D.tema === 'sistem' ? (koyuMu.matches ? 'koyu' : 'acik') : D.tema;
+  kok.classList.toggle('buyuk', D.buyuk);
+  $('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(kok).getPropertyValue(GB.panel ? '--koyu' : '--zemin').trim());
+}
+koyuMu.addEventListener('change', gorunumUygula);

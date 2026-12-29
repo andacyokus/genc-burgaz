@@ -14,7 +14,7 @@ const avDizi = (l, n = 5, boy = 34) => `<span class="av-dizi">${l.slice(0, n).ma
 
 /* ---------- Üyelik kapısı ---------- */
 /* Gezmek serbest; bir şey yapmak üyelik ister */
-const SERBEST = new Set(['kapat', 'atla', 'kaydir', 'konu', 'tur', 'sec', 'tema', 'yazi', 'firsat-tur', 'pano-tur', 'rez-gun', 'is-sec', 'slayt', 'slayt-oto', 'yorum-cok', 'cikis', 'cikis-sor', 'sifre-goster', 'hikaye-indir']);
+const SERBEST = new Set(['kapat', 'atla', 'ana-sec', 'kaydir', 'konu', 'tur', 'sec', 'tema', 'yazi', 'firsat-tur', 'pano-tur', 'rez-gun', 'is-sec', 'slayt', 'slayt-oto', 'yorum-cok', 'cikis', 'cikis-sor', 'sifre-goster', 'hikaye-indir']);
 const SERBEST_AC = new Set(['uyeol', 'giris', 'sifre', 'fotobak', 'aydinlat']);
 function uyelikGerek(d) {
   if (!Depo.sunucu || GB.panel || uyelik.var) return false;

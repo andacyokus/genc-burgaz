@@ -40,9 +40,8 @@ function kesfetBildirimleri() {
 /* ---------- Ortak parçalar ---------- */
 const ORNEK_K = '<p class="ince">İlanlar, kulüpler ve ayırmalar örnektir.</p>';
 const kBas = (ad, alt, sinif = 'lila-alan') => `<div class="${sinif}"><div class="ic">${ustSatir(['kesfet', 'Keşfet'])}<h1 style="margin:22px 0 8px">${ad}</h1><p style="max-width:54ch">${alt}</p></div></div>`;
-const ilanSatir = (x) => { const n = gunFark(x.son); return `<li><a class="ilan" href="#ilan-${x.id}"><span class="son ${n <= 7 ? 'yakin' : ''}"><b>${n}</b>gün</span><span><span class="ne">${esc(x.tur)}${x.kaydeden?.[ben] ? ', kaydettin' : ''}</span><h3>${esc(x.ad)}</h3><span class="ince">${esc(noktali(x.kurum))} ${esc(x.karsilik)}</span></span></a></li>`; };
-const panodanBolum = () => { const l = ilanlar().slice(0, 3); return l.length ? `<section class="bolum">${baslik('Son günü yaklaşanlar', 'pano', 'Pano')}<ul class="satirlar">${l.map(ilanSatir).join('')}</ul></section>` : ''; };
-const kulupKart = (k) => { const n = canli(k.kisiler).length, b = !!k.kisiler?.[ben], oneri = k.durum === 'oneri'; return `<li class="gorev"><a href="#kulup-${k.id}" style="display:grid;gap:2px"><h3>${esc(k.ad)}</h3><span class="ince">${esc(k.gun)}, ${esc(k.yer)}</span><p class="metin">${esc(k.metin)}</p></a><div class="orta"><div style="display:grid;gap:8px">${ekipCiz(oneri ? Math.max(3, Math.min(6, n)) : Math.min(6, n), Math.min(6, n) - (b ? 1 : 0), b)}<b style="font-weight:600">${oneri ? (n >= 3 ? 'Üç kişi oldu, ekip onayında' : `Kurulması için ${3 - n} kişi daha`) : `${n} üye`}</b></div><button class="katil" data-is="kulup-katil" data-id="${k.id}" aria-pressed="${b}" aria-label="${esc(k.ad)}: ${b ? 'ayrıl' : 'katıl'}">${b ? 'Üyesin' : 'Katıl'}</button></div></li>`; };
+const ilanSatir = (x) => { const n = gunFark(x.son); return `<li><a class="ilan" href="#ilan-${x.id}"><span class="son ${n <= 7 ? 'yakin' : ''}"><b>${n}</b>gün</span><span><span class="ne">${esc(x.tur)}${x.kaydeden?.[ben] ? ', kaydettin' : ''}</span><h3>${esc(x.ad)}${ornekEt(x)}</h3><span class="ince">${esc(noktali(x.kurum))} ${esc(x.karsilik)}</span></span></a></li>`; };
+const kulupKart = (k) => { const n = canli(k.kisiler).length, b = !!k.kisiler?.[ben], oneri = k.durum === 'oneri'; return `<li class="gorev"><a href="#kulup-${k.id}" style="display:grid;gap:2px"><h3>${esc(k.ad)}${ornekEt(k)}</h3><span class="ince">${esc(k.gun)}, ${esc(k.yer)}</span><p class="metin">${esc(k.metin)}</p></a><div class="orta"><div style="display:grid;gap:8px">${ekipCiz(oneri ? Math.max(3, Math.min(6, n)) : Math.min(6, n), Math.min(6, n) - (b ? 1 : 0), b)}<b style="font-weight:600">${oneri ? (n >= 3 ? 'Üç kişi oldu, ekip onayında' : `Kurulması için ${3 - n} kişi daha`) : `${n} üye`}</b></div><button class="katil" data-is="kulup-katil" data-id="${k.id}" aria-pressed="${b}" aria-label="${esc(k.ad)}: ${b ? 'ayrıl' : 'katıl'}">${b ? 'Üyesin' : 'Katıl'}</button></div></li>`; };
 
 /* Arkadaşınla gel */
 const arkadasAlani = () => `<div class="arkadas"><label class="gizle"><input type="checkbox" name="arkadas" value="1" ${ui.taslak.arkadas ? 'checked' : ''}>Arkadaşım da geliyor</label><div id="arkadas-alani" ${ui.taslak.arkadas ? '' : 'hidden'}>${alan('arkadasAd', 'Arkadaşının adı', '', 'maxlength="40"')}<label class="gizle"><input type="checkbox" name="arkadasKucuk" value="1" ${ui.taslak.arkadasKucuk ? 'checked' : ''}>18 yaşından küçük</label></div></div>`;
@@ -63,22 +62,6 @@ const IHTIYAC = ['Vokal mikrofonu', 'Gitar girişi', 'Enstrüman mikrofonu', 'Te
 
 /* ---------- Sayfalar ---------- */
 Object.assign(SAYFALAR, {
-  kesfet() {
-    const d = damgam().length, n = ilanlar().length, g = gorevler().reduce((t, x) => t + Math.max(0, x.kisi - ekipte(x)), 0);
-    const kart = (git_, ciz_, ad, alt, sinif = '') => `<a class="k-kart ${sinif}" href="#${git_}">${gorsel(ciz_)}<span><b>${ad}</b><span>${alt}</span></span></a>`;
-    return `<div class="ic alan">${ustSatir()}<h1 style="margin:22px 0 18px">Keşfet</h1><div class="k-izgara">
-        ${kart('pano', 'k_pano', 'Pano', `${n} staj, iş, burs ve kurs`, 'genis')}
-        ${kart('ustalar', 'k_usta', 'Usta-çırak', 'Bir mesleği bir gün yanında gör')}
-        ${kart('pasaport', 'k_pasaport', 'Burgaz pasaportu', d ? `${d} damgan var` : 'Kenti gez, damga topla')}
-        ${kart('kulupler', 'k_kulup', 'Kulüpler', `${kulupler_('yayin').length} kulüp açık`)}
-        ${kart('yerler', 'k_yer', 'Yer ayır', 'Prova odası, tezgâh, ses')}
-        ${kart('gonullu', 'k_gonullu', 'Gönüllü ol', g ? `${g} kişi aranıyor` : 'Ekipler tamam')}
-        ${kart('sorunlar', 'k_sorun', 'Sorun bildir', 'Çözülene kadar izle')}
-        ${kart('yaptik', 'k_yaptik', 'Biz yaptık', `Gençlerin bitirdiği ${yapilanlar().length} gerçek iş`, 'genis')}
-        ${kart('takvim', 'k_takvim', 'Takvim', 'Etkinlikler, bayramlar, sınavlar', 'genis')}</div>
-      <a class="yardim-serit" href="#yardim">${ikon('telefon', 26)}<span><b>Yardıma ihtiyacın mı var?</b><span>Ücretsiz ve resmî destek hatları</span></span>${ikon('ileri', 20)}</a></div>`;
-  },
-
   pano() {
     const f = ui.pano || 'Tümü', l = ilanlar().filter((x) => f === 'Tümü' || (f === 'Kaydettiklerim' ? x.kaydeden?.[ben] : x.tur === f));
     return `${kBas('Pano', 'Staj, iş, burs ve kurslar tek yerde. Son günü yakın olan en üstte.')}<div class="ic"><div class="cipler" role="group" aria-label="İlan türü" style="margin-top:18px">${['Tümü', 'Staj', 'İş', 'Burs', 'Kurs', 'Kaydettiklerim'].map((x) => `<button class="cip" data-is="pano-tur" data-id="${x}" aria-pressed="${x === f}">${x}</button>`).join('')}</div>
